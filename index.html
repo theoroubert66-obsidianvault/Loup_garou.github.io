@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>Loup-Garou, Maître du Jeu</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0d0c11"><meta name="apple-mobile-web-app-title" content="Loup-Garou"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="icon" type="image/png" href="icons/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Nunito:wght@300;600&display=swap" rel="stylesheet">
+<style>
+[hidden]{display:none!important}
+html{background:#0d0c11;height:100%}
+html,body{overscroll-behavior-y:contain}
+body{margin:0;min-height:100%;background:linear-gradient(160deg,#251a25,#0d0c11 60%) fixed;color:#f7f4ee;font:300 18px Nunito,sans-serif;text-align:center}
+main{max-width:800px;margin:auto;padding:calc(60px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom));box-sizing:border-box;min-height:100vh;min-height:100dvh}
+:fullscreen body{overflow:auto}:-webkit-full-screen body{overflow:auto}
+:fullscreen main,:-webkit-full-screen main{display:flex;flex-direction:column;justify-content:center;width:100%}
+@media (display-mode:standalone),(display-mode:fullscreen){main{display:flex;flex-direction:column;justify-content:center}}
+h1,h2,h3{font-family:"Dela Gothic One",sans-serif;font-weight:400}
+button,.btn{font:inherit;display:block;box-sizing:border-box;width:100%;margin:10px 0;padding:15px;border:0;border-radius:40px;background:#f7f4ee;color:#141118;cursor:pointer}
+.red{background:#ed0a1e;color:#fff;font-size:24px}.ghost{background:#2b2630;color:#f7f4ee}
+input,select,textarea{font:inherit;padding:10px;border-radius:12px;border:1px solid #777;background:#19161d;color:inherit;max-width:100%}
+textarea{width:100%;box-sizing:border-box;min-height:90px;text-align:left}
+input[type=range]{width:100%;accent-color:#ffb400}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:12px}
+.c{margin:0;padding:6px;border-radius:24px;background:#221d27;color:inherit;border:3px solid #d8d2ca}
+.c img,.big{width:100%;aspect-ratio:1;object-fit:cover;border-radius:18px}.big{max-width:300px}
+.sel{border-color:#ffb400;background:#4a3810}.dead{opacity:.35}
+.row{display:flex;gap:8px;align-items:center;justify-content:center}
+.t{font:400 72px "Dela Gothic One",sans-serif}
+.tip{opacity:.75;font-size:15px;font-style:italic}
+.box{background:#221d27;border-radius:24px;padding:12px;margin:10px 0}
+details{background:#221d27;border-radius:20px;padding:10px 14px;margin:8px 0;text-align:left}
+summary{cursor:pointer;font-weight:600}
+details p{margin:10px 0 4px;font-size:15px}
+.full{width:100%;box-sizing:border-box}
+#fs{position:fixed;top:calc(8px + env(safe-area-inset-top));right:8px;width:44px;height:44px;margin:0;padding:0;border-radius:50%;z-index:50;background:#2b2630;color:#f7f4ee;font-size:22px;opacity:.9}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:60;background:#14111a;border-top:1px solid #3a3340;padding:8px 16px calc(8px + env(safe-area-inset-bottom))}
+.bar button{margin:6px auto 0;max-width:520px;font-size:20px}
+.warn{color:#ffb400}.ok{color:#6fd3a8}
+.toast{position:fixed;left:50%;bottom:calc(120px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#136b58;color:#fff;padding:12px 20px;border-radius:30px;z-index:100;max-width:90vw;font-size:16px;box-shadow:0 4px 20px #000a}
+#crop{position:fixed;inset:0;z-index:200;background:#0d0c11f5;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;align-items:center;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));box-sizing:border-box;text-align:center}
+#crop>:first-child{margin-top:auto}#crop>:last-child{margin-bottom:auto}
+#crop .row{flex:none}
+#crop .st{position:relative;flex:none;overflow:hidden;border-radius:18px;background:#221d27;touch-action:none;cursor:grab;margin:10px 0}
+#crop .st canvas{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;pointer-events:none}
+#crop .st::after{content:"";position:absolute;inset:0;box-sizing:border-box;border:2px solid #ffb400;border-radius:inherit;pointer-events:none}
+#crop .st.rd::after{border-radius:50%;box-shadow:0 0 0 999px #000b}
+#rm{position:fixed;top:calc(8px + env(safe-area-inset-top));left:8px;z-index:50;height:44px;line-height:44px;padding:0 14px;border-radius:22px;background:#2b2630;font-size:16px;opacity:.9;pointer-events:none}
+#qr{display:none;width:min(70vw,260px);margin:10px auto;padding:8px;background:#fff;border-radius:12px;box-sizing:content-box}#qr svg{display:block;width:100%;height:auto}
+</style></head><body>
+<button id="fs" onclick="toggleFS()" aria-label="Plein écran" title="Plein écran">⛶</button>
+<main id="app"></main>
+<script>
+const R={vil:['Villageois','🌾','#b87d0b','Sans pouvoir. Démasquez les loups par la parole.',2],
+loup:['Loup-Garou','🐺','#a50b0b','Chaque nuit, les loups dévorent ensemble un villageois.',1],
+voy:['Voyante','🔮','#46287a','Chaque nuit, découvrez le rôle d’un joueur.',1],
+sor:['Sorcière','🧪','#136b58','Une potion de vie et une potion de mort, chacune une seule fois.',1],
+cha:['Chasseur','🏹','#6b4a20','En mourant, tirez sur un joueur.'],
+cup:['Cupidon','💘','#b0306a','La première nuit, liez deux amoureux. Si l’un meurt, l’autre aussi.'],
+fil:['Petite Fille','👧','#8a5a80','Vous pouvez épier les loups, sans vous faire prendre.'],
+gar:['Salvateur','🛡️','#2c5a8a','Protégez chaque nuit un joueur des loups, jamais le même deux nuits de suite.'],
+anc:['Ancien','👴','#555','Résiste à une attaque des loups. Si le village le tue, les pouvoirs du village disparaissent.'],
+bouc:['Bouc Émissaire','🐐','#73533f','En cas d’égalité, vous mourez à la place. Vous désignez alors qui pourra voter au prochain vote.'],
+idi:['Idiot du Village','🤪','#9a7b10','Vous votez comme tout le monde, mais votre voix part au hasard sur quelqu’un d’autre.'],
+flu:['Joueur de Flûte','🪈','#1f6f7a','Chaque nuit, charmez deux joueurs. Gagnez quand tous les survivants sont charmés.'],
+cor:['Corbeau','🐦‍⬛','#22222c','Chaque nuit, ajoutez 1 voix contre un joueur au prochain vote.']};
+Object.assign(R,{inf:['Infect Père des Loups','🦠','#7a1f3d','Loup. Une fois par partie, infectez un joueur : il rejoint les loups et garde ses pouvoirs.'],
+blanc:['Loup-Garou Blanc','🤍','#8d8d99','Vous chassez avec les loups. Une nuit sur deux, vous pouvez en éliminer un. Vous gagnez seul survivant.'],
+fm:['Franc-Maçon','🤝','#31507a','Vous reconnaissez votre frère la première nuit, puis toutes les trois nuits.'],
+chl:['Chien-Loup','🐕','#6e5a4a','Choisissez : rejoindre les loups, ou recevoir un pouvoir villageois.'],
+juge:['Juge Bègue','⚖️','#44505c','Une fois par partie, exigez un second vote (touchez votre photo pendant les débats).'],
+col:['Colosse','🗿','#665f57','Si les loups vous tuent, un loup peut être désigné et éliminé avec vous.'],
+sc:['Singe Savant','🐒','#a8862f','La nuit, découvrez autant de rôles que vous voulez. Si vous tombez sur un loup, vous mourez.'],
+dep:['Dépressif décompensé','🌧️','#3d4a63','Mourez pendant les deux premiers tours et vous gagnez. Ensuite, vous êtes un villageois.']});
+const B=Object.keys(R),ORDER=['cup','fm','gar','loup','inf','blanc','voy','sc','sor','flu','cor'],WOLF=['loup','inf','blanc'];
+const D={cup:'Cupidon : deux amoureux',gar:'Qui protéger ?',loup:'Loups : votre victime',voy:'Voyante : qui sonder ?',sor:'Sorcière',flu:'Charmez deux joueurs',cor:'Corbeau : qui accuser ?',fm:'Francs-Maçons',inf:'Infect : qui contaminer ?',blanc:'Loup Blanc : quel loup éliminer ?',sc:'Singe Savant : qui sonder ?'};
+const V={nuit:'La nuit tombe, le village s’endort.',cup:'Cupidon se réveille.',gar:'Le Salvateur se réveille.',loup:'Les loups-garous se réveillent.',voy:'La voyante se réveille.',sor:'La sorcière se réveille.',flu:'Le joueur de flûte se réveille.',cor:'Le corbeau se réveille.',dort:'Refermez les yeux.',jour:'Le jour se lève.',reveil:'Chacun consulte discrètement sa photo, dans le sens des aiguilles d’une montre.',maire:'Élisez le Maire.',fin:'Fin du temps des débats.',fm:'Les francs-maçons se réveillent.',inf:'L’infect père des loups se réveille.',blanc:'Le loup-garou blanc se réveille.',sc:'Le singe savant se réveille.',cha:'Le chasseur tire.',anc:'Les villageois perdent leurs pouvoirs.',bouc:'Le bouc émissaire paie pour tous.',juge:'Il y aura un second vote.',col:'Le colosse et les loups se réveillent.',dep:'Le dépressif a gagné.'};
+const KEYS=['0','1','2','3','4','5','6','7','8','9','🍎','🐸','⭐','🔥','🌈'];
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[<>&"]/g,c=>'&#'+c.charCodeAt()+';'),ml=s=>esc(s).replace(/\n/g,'<br>');
+const AV='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="#3a3340"/><text x="100" y="135" font-size="100" text-anchor="middle">👤</text></svg>');
+const defaults=()=>{const c={n:5,d:{},img:{},order:[...ORDER],off:{},timer:true,sec:180,vol:.4,vm:1,vvo:1,vfx:.7,dens:2,txt:{},vtxt:{},sel:[]};B.forEach(k=>c.d[k]=R[k][4]||0);return c};
+let db,cfg=defaults(),S,F=[],clock,music=new Audio(),tracks=[],ti=0,chain=Promise.resolve(),saved=null,inGame=false,dirty=false,openRole=null,bank={},profiles=[],last={};
+
+/* ---------- Stockage (IndexedDB) ---------- */
+const idb=(k,v)=>new Promise(r=>{if(!db)return r(v===undefined?undefined:false);try{const t=db.transaction('s','readwrite'),s=t.objectStore('s');if(v===undefined){const q=s.get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r();return}s.put(v,k);t.oncomplete=()=>r(true);t.onerror=t.onabort=()=>r(false)}catch{r(v===undefined?undefined:false)}});
+const save=()=>idb('cfg',cfg);
+const snap=ph=>{S.phase=ph;saved=JSON.parse(JSON.stringify(S));idb('game',saved)};
+const clearGame=()=>{saved=null;inGame=false;idb('game',null)};
+async function load(){cfg=Object.assign(defaults(),await idb('cfg')||{});delete cfg.custom;
+for(const k in R)cfg.d[k]??=0;
+for(const o of [cfg.d,cfg.img])for(const k in o)if(!R[k])delete o[k];
+cfg.order=cfg.order.filter(k=>ORDER.includes(k));ORDER.forEach((k,i)=>{if(!cfg.order.includes(k))cfg.order.splice(i,0,k)});
+tracks=await idb('music')||[];profiles=await idb('profiles')||[];saved=await idb('game')||null;bank=await idb('bank');
+if(!bank){bank={};for(const k in V){const x=await idb('v_'+k)||cfg.vtxt[k];if(x)bank[k]={fx:[],rep:[x]}}}}
+
+/* ---------- Textes des rôles (personnalisables) ---------- */
+const T=(k,f)=>{const x=cfg.txt[k];if(x&&f in x)return x[f];return f=='desc'?R[k][3]:f=='tour'?D[k]||'':''};
+const tt=k=>esc(T(k,'tour')||R[k][0]);
+const mt=k=>{const s=T(k,'mtip');return s?`<p class="tip">${ml(s)}</p>`:''};
+const isW=p=>p.wolf||WOLF.includes(p.role);
+
+/* ---------- Utilitaires d'interface ---------- */
+const art=k=>cfg.img[k]||'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200" fill="${R[k][2]}"/><text x="100" y="135" font-size="100" text-anchor="middle">${R[k][1]}</text></svg>`);
+function html(h){clearInterval(clock);F=[];$('#app').innerHTML=h;scrollTo(0,0)}
+const btn=(t,f,c='')=>`<button class="${c}" onclick="F[${F.push(f)-1}](this)">${t}</button>`;
+const screen=fn=>{F=[];const h=fn(),a=F;html(h);F=a};
+function toast(m,ms=2600){document.querySelectorAll('.toast').forEach(e=>e.remove());const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.append(d);setTimeout(()=>d.remove(),ms)}
+function shrink(src,cb,z=256){const i=new Image;i.onload=()=>{const c=document.createElement('canvas'),m=Math.min(i.width,i.height),x=c.getContext('2d');c.width=c.height=z;x.fillStyle='#221d27';x.fillRect(0,0,z,z);x.drawImage(i,(i.width-m)/2,(i.height-m)/2,m,m,0,0,z,z);URL.revokeObjectURL(src);cb(c.toDataURL('image/jpeg',.72))};i.onerror=()=>{URL.revokeObjectURL(src);alert('Image illisible. Essayez une autre image (JPEG ou PNG).')};i.src=src}
+const read=(input,cb)=>{const f=input.files[0];input.value='';if(f)shrink(URL.createObjectURL(f),cb)};
+/* ---------- Recadrage des photos de profil ---------- */
+function cropRead(input,cb,role){const f=input.files[0];input.value='';if(!f)return;const src=URL.createObjectURL(f),im=new Image;
+im.onload=()=>{try{openCrop(im,cb,input,320,role)}finally{URL.revokeObjectURL(src)}};
+im.onerror=()=>{URL.revokeObjectURL(src);alert('Image illisible. Essayez une autre image (JPEG ou PNG).')};im.src=src}
+function recrop(u,cb){if(u==AV)return toast('Choisissez d’abord une photo.');const im=new Image;im.onload=()=>openCrop(im,cb);im.src=u}
+function openCrop(im,cb,input,out=320,role){
+document.getElementById('crop')?.remove();
+const m=Math.min(1,1280/Math.max(im.naturalWidth,im.naturalHeight)),W=Math.round(im.naturalWidth*m),H=Math.round(im.naturalHeight*m),wk=document.createElement('canvas');
+wk.width=W;wk.height=H;wk.getContext('2d').drawImage(im,0,0,W,H);
+const Z=Math.round(Math.min(innerWidth*.8,innerHeight*.4,320)),sMin=Z/Math.max(W,H),sCov=Z/Math.min(W,H),sMax=sCov*4,o=document.createElement('div');o.id='crop';
+o.innerHTML=`<h2 style="margin:0 0 4px">${role?'Recadrer l’illustration':'Recadrer la photo'}</h2><p class="tip" style="margin:0">Glissez pour placer · pincez ou molette pour zoomer</p><div class="st"></div>
+<div class="row" style="width:${Z}px"><button class="ghost" style="width:48px;margin:0;padding:10px" data-z="0.87" aria-label="Dézoomer">−</button><input type="range" min="0" max="100" step="0.1" style="flex:1;margin:0" aria-label="Zoom"><button class="ghost" style="width:48px;margin:0;padding:10px" data-z="1.15" aria-label="Zoomer">+</button></div>
+<div class="row"><button class="ghost sel" style="width:auto;margin:10px 4px" data-f="c">⬛ Cadre carré</button><button class="ghost" style="width:auto;margin:10px 4px" data-f="r">⚪ Cadre rond</button></div>
+<div class="row" style="gap:20px;align-items:flex-end"><div><div class="c" style="width:84px;padding:6px;margin:auto"><canvas class="pv" width="168" height="168" style="width:100%;display:block;border-radius:18px"></canvas></div><p class="tip" style="margin:4px 0">${role?'Carte du rôle':'Vote / nuit'}</p></div><div><canvas class="pv" width="128" height="128" style="width:64px;display:block;border-radius:50%;margin:auto"></canvas><p class="tip" style="margin:4px 0">Rond</p></div></div>
+<button class="red" style="max-width:520px;font-size:20px" data-ok>Valider le recadrage</button><button class="ghost" style="max-width:520px" data-no>${input?'Annuler / Choisir une autre image':'Annuler'}</button>`;
+document.body.append(o);
+const st=o.querySelector('.st'),sl=o.querySelector('input'),pv=[...o.querySelectorAll('.pv')];
+st.style.width=st.style.height=Z+'px';st.append(wk);
+let s=sCov,x=(Z-W*s)/2,y=(Z-H*s)/2,raf=0,d0=0,s0=0;
+const draw=c=>{const n=c.width,r=n/Z,k=c.getContext('2d');k.fillStyle='#221d27';k.fillRect(0,0,n,n);k.drawImage(wk,x*r,y*r,W*s*r,H*s*r)},
+cl=()=>{const f=(d,v)=>d*s>=Z?Math.min(0,Math.max(Z-d*s,v)):Math.max(0,Math.min(Z-d*s,v));x=f(W,x);y=f(H,y)},
+paint=()=>{cl();wk.style.width=W*s+'px';wk.style.height=H*s+'px';wk.style.transform=`translate(${x}px,${y}px)`;sl.value=100*(s-sMin)/(sMax-sMin);cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>pv.forEach(draw))},
+zoom=(n,cx=Z/2,cy=Z/2)=>{n=Math.min(sMax,Math.max(sMin,n));x=cx-(cx-x)*n/s;y=cy-(cy-y)*n/s;s=n;paint()};
+sl.oninput=()=>zoom(sMin+(sMax-sMin)*sl.value/100);
+o.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>zoom(s*b.dataset.z));
+o.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{st.classList.toggle('rd',b.dataset.f=='r');o.querySelectorAll('[data-f]').forEach(c=>c.classList.toggle('sel',c==b))});
+const P=new Map,pd=()=>{const[a,b]=[...P.values()];return[Math.hypot(a[0]-b[0],a[1]-b[1]),(a[0]+b[0])/2,(a[1]+b[1])/2]};
+st.onpointerdown=e=>{st.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);if(P.size==2){d0=pd()[0];s0=s}};
+st.onpointermove=e=>{const p=P.get(e.pointerId);if(!p)return;
+if(P.size==1){x+=e.clientX-p[0];y+=e.clientY-p[1];P.set(e.pointerId,[e.clientX,e.clientY]);paint()}
+else{P.set(e.pointerId,[e.clientX,e.clientY]);const[d,mx,my]=pd(),r=st.getBoundingClientRect();if(d0)zoom(s0*d/d0,mx-r.left,my-r.top)}};
+st.onpointerup=st.onpointercancel=e=>P.delete(e.pointerId);
+st.addEventListener('wheel',e=>{e.preventDefault();const r=st.getBoundingClientRect();zoom(s*Math.exp(-e.deltaY*.002),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+o.querySelector('[data-ok]').onclick=()=>{const c=document.createElement('canvas');c.width=c.height=out;draw(c);let u;for(let q=.86;q>.4;q-=.08){u=c.toDataURL('image/jpeg',q);if(u.length<48000)break}o.remove();cb(u)};
+o.querySelector('[data-no]').onclick=()=>{o.remove();if(input?.isConnected)input.click()};
+paint()}
+
+
+/* ---------- Plein écran ---------- */
+const FSon=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+function updFS(){const b=$('#fs');b.textContent=FSon()?'✕':'⛶';const l=FSon()?'Quitter le plein écran':'Plein écran';b.title=l;b.setAttribute('aria-label',l)}
+async function toggleFS(){const e=document.documentElement;try{if(FSon())await(document.exitFullscreen||document.webkitExitFullscreen).call(document);else if(e.requestFullscreen||e.webkitRequestFullscreen)await(e.requestFullscreen||e.webkitRequestFullscreen).call(e);else throw 0}catch{toast(/iPhone|iPod/.test(navigator.userAgent)?'iPhone : le plein écran n’est pas autorisé par Safari. Touchez Partager ▸ « Sur l’écran d’accueil » pour ouvrir l’app en plein écran.':'Le plein écran est indisponible ou refusé sur cet appareil.',6000)}}
+document.addEventListener('fullscreenchange',updFS);document.addEventListener('webkitfullscreenchange',updFS);
+const inApp=()=>navigator.standalone||matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches;
+if(inApp())$('#fs').hidden=true;
+
+/* ---------- PWA : service worker, installation, stockage durable ---------- */
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if(inApp())navigator.storage?.persist?.();
+let ip=null,installed=false;
+function updInst(){const b=$('#inst');if(!b)return;b.innerHTML='';if(installed||inApp()||!location.protocol.startsWith('http'))return;
+if(ip){const x=document.createElement('button');x.className='ghost';x.textContent='📲 Installer l’application';x.onclick=async()=>{ip.prompt();await ip.userChoice.catch(()=>0);ip=null;updInst()};b.append(x);return}
+const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1);
+b.innerHTML=`<p class="tip">${ios?'Pour installer : touchez Partager ⬆️ puis « Sur l’écran d’accueil ».':'Pour installer : menu du navigateur ⋮ ▸ « Installer l’application » ou « Ajouter à l’écran d’accueil ».'}</p>`}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ip=e;updInst()});
+addEventListener('appinstalled',()=>{ip=null;installed=true;updInst();navigator.storage?.persist?.();toast('✅ Application installée')});
+
+/* ---------- Protection contre l'actualisation ---------- */
+addEventListener('beforeunload',e=>{if(inGame||dirty){e.preventDefault();e.returnValue=''}});
+
+/* ---------- Audio ---------- */
+const rnd=(k,l)=>{const p=last[k],skip=l.length>1&&p<l.length;let i=Math.random()*(l.length-(skip?1:0))|0;if(skip&&i>=p)i++;return l[last[k]=i]};
+let ac,routed=false,ducked=false;const G={},cache=new WeakMap();
+function mix(){const m=cfg.vol*(ducked?.25:1);music.volume=Math.min(1,routed?1:cfg.vm*m);if(!ac)return;G.m.gain.value=cfg.vm;G.fx.gain.value=cfg.vfx;G.vo.gain.value=cfg.vvo;G.mu.gain.value=m}
+function audio(){if(!ac){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;if(navigator.audioSession)navigator.audioSession.type='playback';ac=new C;G.m=ac.createGain();G.m.connect(ac.destination);for(const k of ['fx','vo','mu']){G[k]=ac.createGain();G[k].connect(G.m)}if(location.protocol!='file:'){ac.createMediaElementSource(music).connect(G.mu);routed=true}mix()}if(ac.state!='running')ac.resume()}
+document.addEventListener('click',audio,true);
+const buf=x=>{if(!cache.has(x))cache.set(x,x.arrayBuffer().then(a=>new Promise((ok,ko)=>ac.decodeAudioData(a,ok,ko))).catch(()=>null));return cache.get(x)};
+async function one(x,t='fx'){audio();if(typeof x!='string'){const b=ac&&await buf(x);if(!b)return;await new Promise(done=>{const n=ac.createBufferSource();n.buffer=b;n.connect(G[t]);n.onended=done;n.start();setTimeout(done,b.duration*1000+500)})}else if(window.speechSynthesis)await new Promise(done=>{const u=new SpeechSynthesisUtterance(x);u.lang='fr-FR';u.volume=cfg.vm*cfg.vvo;u.onend=u.onerror=done;speechSynthesis.speak(u);setTimeout(done,Math.max(7000,x.length*100))})}
+function say(k){chain=chain.then(async()=>{audio();const{fx=[],rep=[]}=bank[k]||{},r=Math.random;
+const n=fx.length?[0,r()<.5?1:0,1,r()<.5?2:3,r()<.5?4:5][cfg.dens]:0,q=[[],[],[]];
+for(let i=0;i<n;i++)q[r()*3|0].push(rnd(k+'f',fx));
+ducked=true;mix();
+for(const x of q[0])await one(x);
+const v=rep.length?rnd(k+'r',rep):V[k],len=typeof v=='string'?v.length*.07:(ac&&(await buf(v))?.duration)||2;
+await Promise.all([one(v,'vo'),...q[1].map(x=>new Promise(end=>setTimeout(()=>one(x).finally(end),r()*len*800)))]);
+for(const x of q[2])await one(x)}).catch(()=>{}).then(()=>{ducked=false;mix()})}
+function play(){if(!tracks.length)return;music.src=URL.createObjectURL(tracks[ti++%tracks.length]);audio();mix();music.onended=play;music.play().catch(()=>{})}
+
+/* ---------- Accueil, règles ---------- */
+function home(){mix();music.pause();inGame=false;screen(()=>`<h1>Loup-Garou</h1><p>Le Maître du Jeu de vos soirées. Un seul appareil, qui passe de main en main.</p>${saved?`<p>🌙 Partie sauvegardée : ${saved.deck.length} joueurs, ${saved.phase=='reg'||saved.phase=='elect'?'inscription':'nuit '+saved.night}.</p>${btn('▶ Reprendre la partie',resume,'red')}${btn('Abandonner cette partie',()=>{if(confirm('Abandonner définitivement la partie en cours ?')){clearGame();home()}},'ghost')}`:''}${btn('Nouvelle partie',()=>{if(saved&&!confirm('Une partie est sauvegardée. La remplacer par une nouvelle ?'))return;setup()},saved?'ghost':'red')}${btn('Paramètres',settings,'ghost')}${btn('Rôles et règles',rules,'ghost')}${btn('📱 Téléphones des joueurs',()=>rm?roomUI():openRoom(),'ghost')}<div id="inst"></div>`);updInst()}
+function resume(){if(!saved.deck.every(k=>R[k])){alert('Cette partie utilise un ancien rôle ajouté.');clearGame();return home()}if(saved.phase=='reg'&&saved.seen==null){alert('Inscription d’une ancienne version : relancez une partie.');clearGame();return home()}S=JSON.parse(JSON.stringify(saved));inGame=true;const ph=S.phase;if(ph=='night')night();else if(ph=='reveal')reveal(alive());else if(ph=='debate')debate();else if(ph=='elect')elect(night);else register()}
+function rules(){screen(()=>`<h2>Les règles</h2><p>La nuit, les rôles agissent. Le jour, chacun consulte sa fiche en secret, puis le village débat et vote. Le Maire compte double en cas d’égalité et choisit son successeur à sa mort. Le village gagne sans loups vivants, les loups quand il ne reste qu’eux, les amoureux s’ils sont les deux derniers, le Flûtiste quand tous sont charmés.</p>${Object.keys(R).map(k=>`<h3>${R[k][1]} ${R[k][0]}</h3><p>${ml(T(k,'desc'))}</p>`).join('')}${btn('Retour',home)}`)}
+
+/* ---------- Paramètres ---------- */
+const mark=()=>{dirty=true;const e=$('#svs');if(e){e.textContent='● Modifications non enregistrées';e.className='warn'}};
+const addS=(k,t,...x)=>{(bank[k]??={fx:[],rep:[]})[t].push(...x);mark();settings()};
+function setT(k,f,v){(cfg.txt[k]??={})[f]=v;mark()}
+async function saveAll(stay=true){const ok=(await Promise.all([idb('cfg',cfg),idb('music',tracks),idb('bank',bank)])).every(Boolean);if(ok){dirty=false;toast('✅ Modifications enregistrées')}else alert('Enregistrement impossible (espace insuffisant ou navigation privée ?).');if(stay)settings();return ok}
+async function leave(){if(dirty){if(confirm('Enregistrer vos modifications avant de quitter ?\n\nOK : enregistrer\nAnnuler : abandonner les modifications')){if(!await saveAll(false))return}else await load()}dirty=false;home()}
+async function resetAll(){if(!confirm('Réinitialiser consignes, images, sons et playlist ? Les profils des joueurs sont conservés.'))return;cfg=defaults();bank={};tracks=[];await saveAll()}
+const ed=k=>`<details ${openRole==k?'open':''} ontoggle="if(this.open)openRole='${k}'"><summary>${R[k][1]} ${R[k][0]}${cfg.txt[k]?' ✏️':''}</summary>${[['desc','Consignes (à la révélation)'],['ptip','Astuce pour le joueur'],...(D[k]?[['tour','Titre de l’étape de nuit'],['mtip','Rappel pour le meneur']]:[])].map(([f,l])=>`<p>${l}</p><textarea oninput="setT('${k}','${f}',this.value)">${esc(T(k,f))}</textarea>`).join('')}${cfg.txt[k]?btn('↩ Restaurer l’original',()=>{delete cfg.txt[k];mark();settings()},'ghost'):''}</details>`;
+const DENS=['Aucun','Rare','Normal','Dense','Très dense'];
+const lab=k=>k=='dens'?DENS[cfg.dens]:Math.round(cfg[k]*100)+' %';
+const slider=(k,l)=>`<p>${l} : <b id="o${k}">${lab(k)}</b></p><input type="range" aria-label="${l}" max="${k=='dens'?4:1}" step="${k=='dens'?1:.05}" value="${cfg[k]}" oninput="setA('${k}',+this.value)">`;
+function setA(k,v){cfg[k]=v;mark();mix();$('#o'+k).textContent=lab(k)}
+const SN={nuit:'Tombée de la nuit',dort:'Endormissement',jour:'Lever du jour',reveil:'Consultation',maire:'Élection du Maire',fin:'Fin des débats'};
+const snd=k=>{const b=bank[k]||{fx:[],rep:[]};return`<details ${openRole=='s'+k?'open':''} ontoggle="if(this.open)openRole='s${k}'"><summary>${SN[k]||R[k][0]} (🔊 ${b.fx.length} · 💬 ${b.rep.length})</summary>${[['fx','Bruitages'],['rep','Répliques']].map(([t,l])=>`<p>${l}</p>${b[t].map((x,i)=>`<div class="row"><span style="flex:1">${esc(x.name||x)}</span>${btn('▶',()=>one(x,t=='fx'?'fx':'vo'),'ghost')}${btn('🗑',()=>{b[t].splice(i,1);mark();settings()},'ghost')}</div>`).join('')}<label class="btn ghost">📁 Ajouter des fichiers audio<input hidden type="file" accept="audio/*" multiple onchange="addS('${k}','${t}',...this.files)"></label>`).join('')}<input class="full" id="tx${k}" placeholder="${esc(V[k])}">${btn('➕ Ajouter cette réplique écrite',()=>{const v=$('#tx'+k).value.trim();if(v)addS(k,'rep',v)},'ghost')}${btn('🎲 Tester un tirage',()=>say(k),'ghost')}</details>`};
+function settings(){mix();const y=scrollY;screen(()=>`<h2>Paramètres</h2><p class="tip">Vos réglages s’appliquent tout de suite, mais ne sont conservés qu’après avoir touché « Enregistrer ».</p>
+<h2>Audio général</h2><div class="box">${[['vm','Volume général'],['vvo','Voix du narrateur'],['vfx','Bruitages'],['vol','Musique de fond'],['dens','Quantité de bruitages']].map(a=>slider(...a)).join('')}<p class="tip">Ces réglages valent pour toutes les séquences.</p>${btn('▶ Essayer une séquence',()=>say(Object.keys(V).find(k=>bank[k]?.fx?.length)||'nuit'),'ghost')}${btn('🎵 Lancer / arrêter la musique',()=>music.paused?play():music.pause(),'ghost')}</div>
+<h2>Bruitages et répliques</h2><p class="tip">Un bruitage et une réplique sont tirés au sort à chaque appel. Sans réplique, la voix de synthèse lit le texte par défaut.</p>${Object.keys(V).map(snd).join('')}
+<h2>Musique de nuit</h2><p>${tracks.map(f=>esc(f.name||'Piste')).join(', ')||'Aucune piste'}</p><label class="btn ghost">📁 Ajouter des pistes<input hidden type="file" accept="audio/*" multiple onchange="tracks.push(...this.files);this.value='';mark();settings()"></label>${btn('Vider la playlist',()=>{tracks=[];mark();settings()},'ghost')}
+<h2>Débats</h2><label><input type="checkbox" ${cfg.timer?'checked':''} onchange="cfg.timer=this.checked;mark()"> Chronomètre</label> <input type="number" min="10" style="width:90px" value="${cfg.sec}" onchange="cfg.sec=+this.value||180;mark()"> secondes
+<h2>Ordre de la nuit</h2>${cfg.order.map((k,i)=>`<div class="row">${btn((cfg.off[k]?'⬜ ':'✅ ')+R[k][0],()=>{cfg.off[k]=!cfg.off[k];mark();settings()},'ghost')}${btn('⬆',()=>{if(i)[cfg.order[i-1],cfg.order[i]]=[k,cfg.order[i-1]];mark();settings()},'ghost')}</div>`).join('')}
+<h2>Consignes des rôles</h2><p class="tip">Modifiez les consignes, titres de tour et rappels. Un ✏️ signale un texte personnalisé.</p>${Object.keys(R).map(ed).join('')}${Object.keys(cfg.txt).length?btn('↩ Restaurer toutes les consignes d’origine',()=>{if(confirm('Restaurer tous les textes d’origine des rôles ?')){cfg.txt={};mark();settings()}},'ghost'):''}
+<h2>Images des rôles</h2><div class="g">${Object.keys(R).map(k=>`<label class="c"><img src="${art(k)}" alt="">${R[k][0]}<input hidden type="file" accept="image/*" onchange="cropRead(this,u=>{cfg.img['${k}']=u;mark();settings()},1)"></label>`).join('')}</div>${btn('Images d’origine',()=>{cfg.img={};mark();settings()},'ghost')}
+<h2>Réinitialisation</h2>${btn('Tout réinitialiser',resetAll,'ghost')}${btn('Terminé',leave,'ghost')}<div style="height:130px"></div>
+<div class="bar"><div id="svs" class="${dirty?'warn':'ok'}">${dirty?'● Modifications non enregistrées':'✓ Tout est enregistré'}</div>${btn('💾 Enregistrer les modifications',saveAll,'red')}</div>`);scrollTo(0,y)}
+
+/* ---------- Partie ---------- */
+function setup(){const y=scrollY;inGame=true;save();const t=Object.values(cfg.d).reduce((a,b)=>a+b,0),wc=WOLF.reduce((a,k)=>a+cfg.d[k],0);screen(()=>`<h2>Nombre de joueurs : ${cfg.n}</h2><input type="range" min="4" max="24" value="${cfg.n}" onchange="cfg.n=+this.value;setup()"><h3>${t} / ${cfg.n} rôles</h3><div class="g">${Object.keys(R).map(k=>`<div class="c ${cfg.d[k]?'sel':''}"><img src="${art(k)}" alt="">${R[k][0]}<div class="row">${btn('−',()=>{if(cfg.d[k])cfg.d[k]-=k=='fm'?2:1;setup()})}<b>${cfg.d[k]}</b>${btn('+',()=>{if(k=='fm')cfg.d[k]=2;else if(k=='vil'||k=='loup'||!cfg.d[k])cfg.d[k]++;setup()})}</div></div>`).join('')}</div>${t==cfg.n&&wc&&wc<cfg.n?btn('Choisir les joueurs',players,'red'):'<p>Ajustez à '+cfg.n+' rôles, dont au moins un loup et un autre rôle.</p>'}${btn('Retour',home,'ghost')}`);scrollTo(0,y)}
+const saveP=()=>idb('profiles',profiles);
+function players(){const y=scrollY;cfg.sel=cfg.sel.filter(id=>profiles.some(p=>p.id==id));save();screen(()=>`<h2>Joueurs : ${cfg.sel.length} / ${cfg.n}</h2><p class="tip">Touchez les présents, dans l’ordre de la table.</p><div class="g">${profiles.map(p=>`<div>${btn(`<img src="${p.photo}" alt="">${esc(p.name)}`,()=>{const i=cfg.sel.indexOf(p.id);if(i>=0)cfg.sel.splice(i,1);else if(cfg.sel.length<cfg.n)cfg.sel.push(p.id);players()},'c'+(cfg.sel.includes(p.id)?' sel':''))}${btn('✏️',()=>edit(p),'ghost')}</div>`).join('')}</div>${btn('➕ Nouveau profil',()=>edit(),'ghost')}${cfg.sel.length==cfg.n?btn('Mélanger et distribuer',start,'red'):''}${btn('Retour aux rôles',setup,'ghost')}`);scrollTo(0,y)}
+function edit(old){const d=old?{...old}:{id:'p'+Date.now(),name:'',photo:AV,code:''};window.setPhoto=u=>{d.photo=u;$('#ph').src=u};
+screen(()=>`<h2>Profil</h2><input placeholder="Prénom" maxlength="16" value="${esc(d.name)}" oninput="window.pn(this.value)"><p><img id="ph" class="big" src="${d.photo}" alt=""></p><label class="btn ghost">🖼 Choisir une photo<input hidden type="file" accept="image/*" onchange="cropRead(this,window.setPhoto)"></label>${btn('✂️ Recadrer la photo actuelle',()=>recrop(d.photo,window.setPhoto),'ghost')}<p>Code secret</p><div class="g" style="grid-template-columns:repeat(5,1fr)">${KEYS.map(x=>btn(x,b=>{d.code=x;document.querySelectorAll('.sel').forEach(e=>e.classList.remove('sel'));b.classList.add('sel')},'c'+(d.code==x?' sel':''))).join('')}</div>${btn('Enregistrer le profil',async()=>{d.name=d.name.trim();if(!d.name||!d.code)return alert('Entrez un prénom et un code.');const i=profiles.findIndex(p=>p.id==d.id);if(i<0){profiles.push(d);if(cfg.sel.length<cfg.n)cfg.sel.push(d.id)}else profiles[i]=d;if(!await saveP())alert('Profil non sauvegardé sur cet appareil.');players()},'red')}${old?btn('🗑 Supprimer',()=>{if(confirm('Supprimer ce profil ?')){profiles=profiles.filter(p=>p.id!=d.id);saveP();players()}},'ghost'):''}${btn('Retour',players,'ghost')}`);window.pn=v=>d.name=v}
+function start(){save();const deck=Object.keys(R).flatMap(k=>Array(cfg.d[k]||0).fill(k));for(let i=deck.length;--i;){const j=Math.random()*(i+1)|0;[deck[i],deck[j]]=[deck[j],deck[i]]}
+S={deck,p:cfg.sel.map((id,i)=>{const r=profiles.find(x=>x.id==id);return{id:i,name:esc(r.name),code:r.code,photo:r.photo,role:deck[i],alive:true,news:[]}}),seen:0,night:0,life:true,death:true,mayor:null,love:[]};inGame=true;register()}
+function register(){rmRoster();const p=S.p[S.seen];if(!p){snap('elect');return elect(night)}snap('reg');const done=()=>{S.seen++;register()};
+const show=()=>{if(p.role!='chl')return card(p,'J’ai mémorisé, au suivant',done);card(p,'🐺 Rejoindre les loups',()=>{p.wolf=true;done()},()=>btn('🎲 Recevoir un pouvoir villageois',()=>{const all=['voy','sor','cha','gar','cor','cup','juge','col','anc','sc'],free=all.filter(k=>!S.deck.includes(k)),l=free.length?free:all;p.role=l[Math.random()*l.length|0];card(p,'J’ai mémorisé, au suivant',done)},'ghost'))};
+screen(()=>`<h2>Au tour de ${p.name}</h2><img class="big" src="${p.photo}" alt="">${btn('C’est moi',()=>code(p,show,register),'red')}`)}
+function card(p,label,next,extra=''){const pt=T(p.role,'ptip');screen(()=>`<h2>Tu es</h2><img class="big" src="${art(p.role)}" alt=""><h1>${R[p.role][0]}</h1><p>${ml(T(p.role,'desc'))}</p>${pt?`<p class="tip">${ml(pt)}</p>`:''}${typeof extra=='function'?extra():extra}${btn(label,next,'red')}`)}
+const alive=()=>S.p.filter(p=>p.alive),has=r=>alive().find(p=>p.role==r);
+const tile=(p,f)=>btn(`<img src="${p.photo}" alt="">${p.name}${S.mayor==p.id?' 🎖️':''}${p.alive?'':' ☠️'}`,f,'c'+(p.alive?'':' dead'));
+function pick(title,list,n,done,skip,tip=''){const sel=[];screen(()=>`<h2>${title}</h2>${tip}<div class="g">${list.map(p=>tile(p,b=>{const i=sel.indexOf(p);if(i>=0)sel.splice(i,1);else sel.push(p);b.classList.toggle('sel');if(sel.length>n){sel.splice(0,sel.length,p);document.querySelectorAll('.sel').forEach(e=>e.classList.remove('sel'));b.classList.add('sel')}})).join('')}</div>${btn('Valider',()=>{if(sel.length==Math.min(n,list.length)){done(...sel)}},'red')}${skip?btn('Passer',skip,'ghost'):''}`)}
+function code(p,ok,back){let h=`<img class="big" style="max-width:160px" src="${p.photo}" alt=""><h2>${p.name}, ton code</h2><div class="g" style="grid-template-columns:repeat(5,1fr)">`;screen(()=>h+KEYS.map(x=>btn(x,b=>x==p.code?ok():b.classList.add('dead'),'c')).join('')+'</div>'+btn('Retour',back,'ghost'))}
+function elect(next){say('maire');pick('Élisez le Maire',alive().filter(p=>!p.mute),1,p=>{S.mayor=p.id;next()},next)}
+function night(){snap('night');S.night++;S.p.forEach(p=>p.news=[]);S.v=S.healed=S.poison=S.raven=S.w=S.scd=null;play();say('nuit');
+const act=k=>k=='loup'?alive().find(isW):has(k);
+const steps=cfg.order.filter(k=>!cfg.off[k]&&act(k)&&(!S.nopow||[...WOLF,'flu'].includes(k))&&(k!='cup'||S.night==1)&&(k!='fm'||S.night%3==1)&&(k!='inf'||!S.inf)&&(k!='blanc'||S.night%2==0));
+const run=()=>{const k=steps.shift();if(!k)return dawn();say(k);const next=()=>{say('dort');screen(()=>`<h2>Refermez les yeux</h2>${btn('Continuer',run,'red')}`)},me=act(k);
+if(k=='cup')pick(tt(k),alive(),2,(a,b)=>{S.love=[a.id,b.id];a.news.push(love(b));b.news.push(love(a));next()},null,mt(k));
+if(k=='gar')pick(tt(k),alive().filter(p=>p.id!=S.last),1,p=>{S.guard=S.last=p.id;next()},null,mt(k));
+if(k=='loup'){const l=alive().filter(p=>!isW(p));l.length?pick(tt(k),l,1,p=>{S.v=p.id;next()},null,mt(k)):next()}
+if(k=='fm')screen(()=>`<h2>${tt(k)}</h2>${mt(k)}<div class="g">${alive().filter(p=>p.role=='fm').map(p=>`<div class="c"><img src="${p.photo}" alt="">${p.name}</div>`).join('')}</div>${btn('Terminé',next,'red')}`);
+if(k=='inf')pick(tt(k),alive().filter(p=>!isW(p)),1,p=>{p.wolf=S.inf=true;p.news.push('🦠 Vous êtes infecté : vous rejoignez les loups et gardez vos pouvoirs.');if(S.v==p.id)S.v=null;next()},next,mt(k));
+if(k=='blanc')pick(tt(k),alive().filter(p=>p!=me&&isW(p)),1,p=>{S.w=p.id;next()},next,mt(k));
+if(k=='sc'){const look=()=>pick(tt(k),alive().filter(p=>p!=me),1,p=>{if(isW(p))S.scd=me.id;card(p,isW(p)?'C’est un loup… Terminé':'Terminé',next,()=>`<h3>${p.name}</h3>`+(isW(p)?'':btn('Voir un autre joueur',look,'ghost')))},next,mt(k));look()}
+if(k=='voy')pick(tt(k),alive().filter(p=>p!=me),1,p=>card(p,'Masquer',next,`<h3>${p.name}</h3>`),null,mt(k));
+if(k=='sor')witch(next);
+if(k=='flu'){const l=alive().filter(p=>p!=me&&!p.charmed);l.length?pick(tt(k),l,2,(...a)=>{a.forEach(p=>{p.charmed=true;p.news.push('🪈 La flûte vous a charmé.')});next()},null,mt(k)):next()}
+if(k=='cor')pick(tt(k),alive(),1,p=>{S.raven=p.id;next()},next,mt(k))};
+if(!steps.includes('gar'))S.guard=S.last=null;screen(()=>`<h2>Nuit ${S.night}</h2><p>Tout le monde ferme les yeux.</p>${btn('Commencer',run,'red')}`)}
+const love=p=>`💘 Tu aimes ${p.name}<br><img class="big" src="${p.photo}" alt="">`;
+function witch(next){const v=S.p[S.v];screen(()=>`<h2>${tt('sor')}</h2>${mt('sor')}${v?`<img class="big" style="max-width:180px" src="${v.photo}" alt=""><p>${v.name} est la victime des loups.</p>`:''}${v&&S.life&&S.healed==null?btn('Potion de vie',()=>{S.life=false;S.healed=v.id;witch(next)}):''}${S.death&&S.poison==null?btn('Potion de mort',()=>pick('Qui empoisonner ?',alive(),1,p=>{S.death=false;S.poison=p.id;witch(next)},()=>witch(next)),'ghost'):''}${btn('Terminer',next,'red')}`)}
+function kill(p,why,out){if(!p||!p.alive)return;p.alive=false;out.push(p);if(p.role=='anc'&&['vote','sor','cha'].includes(why)){S.nopow=true;say('anc')}if(p.role=='dep'&&S.night<=2){S.depwin=p.name;say('dep')}if(S.love.includes(p.id))kill(S.p[S.love.find(i=>i!=p.id)],'amour',out)}
+function multi(title,list,done){const sel=[];screen(()=>`<h2>${title}</h2><div class="g">${list.map(p=>tile(p,b=>{const i=sel.indexOf(p.id);i<0?sel.push(p.id):sel.splice(i,1);b.classList.toggle('sel')})).join('')}</div>${btn('Valider',()=>sel.length&&done(sel),'red')}`)}
+function announce(dead,next){const todo=[...dead];const after=()=>{if(win())return;const d=todo.shift();if(!d)return next();
+const mayor=()=>{if(S.mayor!=d.id)return after();S.mayor=null;pick(d.name+' choisit le nouveau Maire',alive(),1,p=>{S.mayor=p.id;after()},after)};
+if(d.role=='bouc'&&!S.nopow&&alive().length)multi(d.name+' : qui pourra voter au prochain vote ?',alive(),ids=>{S.voters=ids;mayor()});
+else if(d.role=='cha'&&!S.nopow&&alive().length)say('cha'),pick(d.name+', chasseur : tirez !',alive(),1,p=>{const o=[];kill(p,'cha',o);todo.push(...o);show(o,mayor)},mayor);else mayor()};show(dead,after)}
+function show(dead,next){screen(()=>`<h2>${dead.length?'Le village pleure':'Personne n’est mort'}</h2><div class="g">${dead.map(p=>`<div class="c"><img src="${p.photo}" alt="">${p.name}<br>${R[p.role][0]}</div>`).join('')}</div>${btn('Continuer',next,'red')}`)}
+function dawn(){S.t=null;music.pause();const dead=[],v=S.p[S.v];if(v&&v.id!=S.guard&&v.id!=S.healed){if(v.role=='anc'&&!v.hit){v.hit=true;v.news.push('👴 Les loups vous ont attaqué. Vous avez résisté.')}else kill(v,'loup',dead)}
+const col=dead.includes(v)&&v.role=='col'&&!S.nopow;kill(S.p[S.poison],'sor',dead);kill(S.p[S.w],'blanc',dead);kill(S.p[S.scd],'sc',dead);
+const go=()=>{say('jour');announce(dead,()=>{snap('reveal');say('reveil');reveal(alive())})},wolves=alive().filter(isW);
+if(col&&wolves.length){say('col');pick('Colosse et loups : quel loup tombe aussi ?',wolves,1,p=>{kill(p,'col',dead);go()},go)}else go()}
+function reveal(list){const p=list[0];if(!p)return debate();screen(()=>`<h2>Au tour de ${p.name}</h2><img class="big" src="${p.photo}" alt="">${btn('C’est moi',()=>code(p,()=>screen(()=>`<h2>${p.name}</h2><p>${p.news.join('<br>')||'Rien de nouveau cette nuit.'}</p>${btn('Masquer et passer au suivant',()=>reveal(list.slice(1)),'red')}`),()=>reveal(list)),'red')}`)}
+function debate(){snap('debate');let t=S.t??cfg.sec,on=cfg.timer;const f=()=>`${t/60|0}:${String(t%60).padStart(2,'0')}`;screen(()=>`<h2>Débats</h2>${S.raven!=null&&S.p[S.raven].alive?`<p>🐦‍⬛ 1 voix de plus contre ${S.p[S.raven].name}</p>`:''}${cfg.timer?`<div class="t" id="tm">${f()}</div><div class="row">${btn('Pause / reprise',()=>on=!on,'ghost')}${btn('+30 s',()=>{S.t=t+=30;$('#tm').textContent=f()},'ghost')}</div>`:''}${btn('Passer au vote',vote,'red')}<div class="g">${S.p.map(p=>tile(p,()=>p.alive&&code(p,()=>card(p,'Masquer',debate,()=>(p.wolf?'<p>🐺 Vous êtes du camp des loups.</p>':'')+p.news.join('<br>')+(p.role=='juge'&&!S.judged&&!S.nopow?btn('⚖️ Exiger un second vote',()=>{S.judged=S.twice=true;say('juge');debate()},'ghost'):'')),debate))).join('')}</div>${btn('Corriger vivant / mort',fix,'ghost')}`);
+if(cfg.timer)clock=setInterval(()=>{if(on&&t){$('#tm').textContent=(S.t=--t,f());if(!t)say('fin')}},1000)}
+function fix(){screen(()=>`<h2>Touchez pour corriger</h2><div class="g">${S.p.map(p=>tile(p,()=>{p.alive=!p.alive;fix()})).join('')}</div>${btn('Terminé',debate,'red')}`)}
+const after=()=>{if(S.twice){S.twice=false;vote()}else night()};
+const out=p=>{delete S.voters;const dead=[];kill(p,'vote',dead);announce(dead,after)};
+const tie=l=>{const b=has('bouc');if(b&&!S.nopow){say('bouc');out(b)}else pick('Égalité : le Maire tranche',l,1,out,after)};
+function ballot(){const vs=alive().filter(p=>!p.mute&&(!S.voters||S.voters.includes(p.id))),n={};
+const end=()=>{if(S.raven!=null&&S.p[S.raven].alive)n[S.raven]=(n[S.raven]||0)+1;const max=Math.max(0,...Object.values(n)),top=alive().filter(p=>max&&n[p.id]==max);screen(()=>`<h2>Résultat du vote</h2><p>${alive().filter(p=>n[p.id]).map(p=>p.name+' : '+n[p.id]).join('<br>')||'Aucun vote'}</p>${btn('Continuer',()=>top.length==1?out(top[0]):top.length?tie(top):after(),'red')}`)};
+const go=i=>{const p=vs[i];if(!p)return end();pick(p.name+', votez contre…',alive().filter(x=>x!=p),1,t=>{if(p.role=='idi'){const o=alive().filter(x=>x!=p&&x!=t);if(o.length)t=o[Math.random()*o.length|0]}n[t.id]=(n[t.id]||0)+1;go(i+1)},()=>go(i+1))};go(0)}
+function vote(){if(rm&&Object.keys(rm.cl).length)return rvChoice();vote0()}
+function vote0(){if(S.deck.includes('idi'))return ballot();
+pick('Qui est éliminé ?',alive(),1,out,after,S.voters?`<p>Seuls peuvent voter : ${alive().filter(p=>S.voters.includes(p.id)).map(p=>p.name).join(', ')}</p>`:'');
+$('#app').insertAdjacentHTML('beforeend',btn('Égalité',()=>tie(alive()),'ghost')+btn('Revenir aux débats',debate,'ghost'))}
+function win(){const a=alive(),w=a.filter(isW).length;let m=S.depwin?S.depwin+' (Dépressif) gagne':!a.length?'Personne ne survit':a.length==1&&a[0].role=='blanc'?'Le Loup-Garou Blanc gagne':a.length==2&&a.every(p=>S.love.includes(p.id))?'Les amoureux gagnent':has('flu')&&a.every(p=>p.charmed||p.role=='flu')?'Le Joueur de Flûte gagne':!w?'Le village gagne':w==a.length&&!has('blanc')?'Les loups-garous gagnent':'';if(!m)return false;music.pause();clearGame();screen(()=>`<h1>${m}</h1><div class="g">${S.p.map(p=>`<div class="c ${p.alive?'':'dead'}"><img src="${p.photo}" alt="">${p.name}<br>${R[p.role][0]}${p.wolf?' 🐺':''}</div>`).join('')}</div>${btn('🔁 Relancer avec les mêmes joueurs',start,'red')}${btn('Ajuster joueurs et rôles',setup,'ghost')}${btn('Retour à l’accueil',home,'ghost')}`);return true}
+
+
+/* ---------- Téléphones des joueurs (PeerJS, connexion directe entre appareils) ---------- */
+let rm=null,wl;const wake=async()=>{try{wl=await navigator.wakeLock.request('screen')}catch{}};
+document.addEventListener('visibilitychange',()=>{if(rm&&!document.hidden){wake();if(rm.pr.disconnected)try{rm.pr.reconnect()}catch{}}});
+const loadPeer=()=>window.Peer?Promise.resolve():new Promise((ok,ko)=>{const e=document.createElement('script');e.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';e.onload=ok;e.onerror=ko;document.head.append(e)}),
+rsn=(c,m)=>{try{c.send(m)}catch{}},
+rmBadge=()=>{let b=$('#rm');if(!b){b=document.createElement('div');b.id='rm';document.body.append(b)}b.hidden=!rm;b.textContent=rm?'📱 '+rm.conns.size:'';const x=$('#rmc');if(x)x.textContent=rm?rm.conns.size:0},
+claimOf=c=>+Object.keys(rm.cl).find(i=>rm.cl[i]===c),
+rmTaken=()=>{const k=Object.keys(rm.cl).map(Number);rm.conns.forEach(c=>rsn(c,{t:'taken',k}))},
+rmAll=m=>rm&&rm.conns.forEach(c=>rsn(c,m));
+function rmRoster(){if(!rm||!S)return;const g=S.p.map(p=>p.name).join('|');if(g!==rm.sig){rm.sig=g;rm.cl={};rm.conns.forEach(c=>c._r=0)}
+const m={t:'roster',p:S.p.map((p,i)=>({i,name:p.name,photo:p.photo}))};rm.conns.forEach(c=>{if(c._r!==g){c._r=g;rsn(c,m)}})}
+function rmData(c,m){if(!rm||!m||!S)return;
+if(m.t=='claim'){const i=m.i,p=Number.isInteger(i)&&S.p[i];if(p&&(!rm.cl[i]||rm.cl[i]===c)){for(const j in rm.cl)if(rm.cl[j]===c)delete rm.cl[j];rm.cl[i]=c;rsn(c,{t:'ok',i,n:p.name})}else rsn(c,{t:'no'});rmTaken()}
+else if(m.t=='code'){const p=S.p[claimOf(c)];if(p&&m.x===p.code)rsn(c,{t:'role',n:R[p.role][0],img:art(p.role),d:ml(T(p.role,'desc')),w:!!p.wolf,nw:p.news});else rsn(c,{t:'bad'})}
+else if(m.t=='ballot'&&rm.bal)rm.bal(c,m.id)}
+async function openRoom(){try{await loadPeer()}catch{return alert('Connexion Internet nécessaire pour créer la salle.')}
+const mk=()=>{const code=Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.random()*24|0]).join(''),pr=new Peer('lgmj-'+code);
+pr.on('open',()=>{rm={code,pr,conns:new Set(),cl:{}};wake();rmBadge();rmRoster();roomUI()});
+pr.on('error',e=>{if(e.type=='unavailable-id')mk();else if(!rm){alert('Salle impossible à créer ('+e.type+').');home()}});
+pr.on('disconnected',()=>setTimeout(()=>{try{pr.reconnect()}catch{}},3000));
+pr.on('connection',c=>{c.on('open',()=>{rm.conns.add(c);rmBadge();rsn(c,{t:'idle',m:'Connecté à la salle. En attente de la partie…'});rmRoster()});
+c.on('data',m=>rmData(c,m));c.on('close',()=>{rm.conns.delete(c);for(const i in rm.cl)if(rm.cl[i]===c)delete rm.cl[i];rmBadge();rmTaken()})})};
+screen(()=>'<h2>Création de la salle…</h2>');mk()}
+const rmLink=()=>location.origin+location.pathname+'?salle='+rm.code;
+function roomUI(){screen(()=>`<h2>📱 Téléphones des joueurs</h2><p>Code de la salle</p><div class="t">${rm.code}</div><div id="qr"></div><p class="tip">Scannez ce QR code avec l’appareil photo du téléphone, ou ouvrez ce lien (même Wi-Fi conseillé) :</p><p style="word-break:break-all;font-size:15px">${esc(rmLink())}</p>${btn('📤 Partager le lien',()=>navigator.share?navigator.share({url:rmLink()}).catch(()=>0):navigator.clipboard?.writeText(rmLink()).then(()=>toast('Lien copié')),'ghost')}<p><span id="rmc">${rm.conns.size}</span> téléphone(s) connecté(s)</p><p class="tip">Chacun choisit son nom, puis vote et consulte son rôle depuis son téléphone.</p>${btn('Retour',home,'red')}${btn('Fermer la salle',()=>{try{rm.pr.destroy()}catch{}rm=null;rmBadge();home()},'ghost')}`);qrShow()}
+const loadQR=()=>window.qrcode?Promise.resolve():new Promise((ok,ko)=>{const e=document.createElement('script');e.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';e.onload=ok;e.onerror=ko;document.head.append(e)}),
+qrShow=()=>loadQR().then(()=>{const b=$('#qr');if(!b||!rm)return;const q=qrcode(0,'M');q.addData(rmLink());q.make();b.innerHTML=q.createSvgTag({cellSize:4,margin:4,scalable:true});b.style.display='block'}).catch(()=>0);
+const rvChoice=()=>screen(()=>`<h2>Vote</h2><p>${Object.keys(rm.cl).length} joueur(s) avec téléphone.</p>${btn('📱 Voter sur les téléphones',rvote,'red')}${btn('🤝 Voter sur cet appareil',vote0,'ghost')}${btn('Revenir aux débats',debate,'ghost')}`);
+function rvote(){rmRoster();const vs=alive().filter(p=>!p.mute&&(!S.voters||S.voters.includes(p.id))),n={},dn=new Set(),left=()=>vs.filter(p=>!dn.has(p.id)),
+cast=(p,t)=>{if(dn.has(p.id))return;if(p.role=='idi'){const o=alive().filter(x=>x!=p&&x!=t);if(o.length)t=o[Math.random()*o.length|0]}n[t.id]=(n[t.id]||0)+1;dn.add(p.id);const c=rm.cl[p.id];c&&rsn(c,{t:'idle',m:'✅ Vote enregistré. Attendez les autres joueurs.'})},
+end=()=>{rm.bal=null;rmAll({t:'idle',m:'Vote terminé. Regardez le Maître du Jeu.'});if(S.raven!=null&&S.p[S.raven].alive)n[S.raven]=(n[S.raven]||0)+1;const max=Math.max(0,...Object.values(n)),top=alive().filter(p=>max&&n[p.id]==max);screen(()=>`<h2>Résultat du vote</h2><p>${alive().filter(p=>n[p.id]).map(p=>p.name+' : '+n[p.id]).join('<br>')||'Aucun vote'}</p>${btn('Continuer',()=>top.length==1?out(top[0]):top.length?tie(top):after(),'red')}`)},
+view=()=>{if(!left().length)return end();screen(()=>`<div id="rvw"><h2>Vote sur les téléphones</h2><p>${dn.size} / ${vs.length} ont voté</p><p class="tip">Sans téléphone ? Touchez votre photo pour voter ici.</p><div class="g">${left().map(p=>tile(p,()=>pick(p.name+', votez contre…',alive().filter(x=>x!=p),1,t=>{cast(p,t);view()},view))).join('')}</div>${btn('Clôturer le vote',end,'red')}${btn('Annuler',debate,'ghost')}</div>`)};
+rm.bal=(c,id)=>{const p=S.p[claimOf(c)],t=S.p[id];if(p&&t&&vs.includes(p)&&t.alive&&t!=p){cast(p,t);if(!left().length)end();else if($('#rvw'))view()}};
+const l=alive().map(p=>p.id);vs.forEach(p=>{const c=rm.cl[p.id];c&&rsn(c,{t:'vote',l,title:'Votez contre…'})});view()}
+function joinRoom(code){code=String(code).toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);let c,ro=[],tk=[],me=null,last='En attente…',tm,got=0,stage='';const key='lg'+code,
+idle=m=>{last=m;screen(()=>`<h2>${m}</h2>${me!=null?btn('🎭 Voir mon rôle',codeP,'ghost'):''}`)},
+pickMe=()=>screen(()=>`<h2>Qui es-tu ?</h2><div class="g">${ro.map(p=>btn(`<img src="${p.photo}" alt="">${p.name}`,()=>rsn(c,{t:'claim',i:p.i}),'c'+(tk.includes(p.i)?' dead':''))).join('')}</div>`),
+codeP=()=>screen(()=>`<h2>Ton code</h2><div class="g" style="grid-template-columns:repeat(5,1fr)">${KEYS.map(x=>btn(x,()=>rsn(c,{t:'code',x}),'c')).join('')}</div>${btn('Retour',()=>idle(last),'ghost')}`),
+ballotP=m=>{let s=null;screen(()=>`<h2>${m.title}</h2><div class="g">${m.l.filter(i=>i!=me).map(i=>{const p=ro.find(x=>x.i==i);return p?btn(`<img src="${p.photo}" alt="">${p.name}`,b=>{s=i;document.querySelectorAll('.sel').forEach(e=>e.classList.remove('sel'));b.classList.add('sel')},'c'):''}).join('')}</div>${btn('Valider mon vote',()=>s!=null&&rsn(c,{t:'ballot',id:s}),'red')}`)},
+roleP=m=>screen(()=>`<h2>Tu es</h2><img class="big" src="${m.img}" alt=""><h1>${m.n}</h1><p>${m.d}</p>${m.w?'<p>🐺 Vous êtes du camp des loups.</p>':''}${m.nw.length?`<p>${m.nw.join('<br>')}</p>`:''}${btn('Masquer',()=>idle(last),'red')}`),
+lost=(w='Connexion perdue',d='')=>{clearTimeout(tm);screen(()=>`<h2>${w}</h2><p>Salle ${code}</p><p class="tip">${d}</p>${btn('Réessayer',()=>location.reload(),'red')}`)},
+st=m=>{stage=m;screen(()=>`<h2>Connexion…</h2><p>Salle ${code}</p><p class="tip">${m}</p>${btn('Réessayer',()=>location.reload(),'ghost')}`)};
+st('Chargement…');
+loadPeer().then(()=>{st('Connexion au serveur…');tm=setTimeout(()=>{if(!got)lost('Pas de réponse',stage.startsWith('Connexion')?'Le serveur de mise en relation ne répond pas. Réessayez, ou coupez les protections (Shields) de Brave pour ce site.':'Le téléphone du Maître du Jeu est injoignable. Mettez les deux téléphones sur le même Wi-Fi, gardez son écran allumé sur « Téléphones », puis réessayez.')},20000);
+const pr=new Peer('lgmj-p'+Math.random().toString(36).slice(2,9));
+pr.on('error',e=>e.type=='peer-unavailable'?lost('Salle introuvable','La salle est fermée ou le code est faux. Le Maître du Jeu doit garder l’écran « Téléphones » ouvert, écran allumé.'):lost('Erreur de connexion','Détail : '+e.type));
+pr.on('open',()=>{st('Recherche de la salle…');c=pr.connect('lgmj-'+code,{reliable:true});c.on('close',()=>lost());c.on('error',()=>lost());
+c.on('data',m=>{got=1;clearTimeout(tm);switch(m.t){
+case'roster':ro=m.p;me=null;{const v=sessionStorage[key];if(v!=null)rsn(c,{t:'claim',i:+v});else pickMe()}break;
+case'taken':tk=m.k;if(me==null&&ro.length)pickMe();break;
+case'ok':me=m.i;sessionStorage[key]=m.i;idle('Connecté : '+m.n);break;
+case'no':delete sessionStorage[key];me=null;pickMe();break;
+case'idle':idle(m.m);break;case'vote':ballotP(m);break;case'role':roleP(m);break;case'bad':toast('Mauvais code');break}})})}).catch(()=>screen(()=>`<h2>Pas de connexion Internet</h2><p>Connectez ce téléphone à Internet pour rejoindre la salle.</p>${btn('Réessayer',()=>location.reload(),'red')}`))}
+
+/* ---------- Démarrage ---------- */
+const req=indexedDB.open('loup',1);req.onupgradeneeded=()=>req.result.createObjectStore('s');req.onerror=home;req.onsuccess=async()=>{db=req.result;await load();const q=new URLSearchParams(location.search).get('salle');q?joinRoom(q):home()};
+</script></body></html>
